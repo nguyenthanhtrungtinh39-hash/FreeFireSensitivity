@@ -40,7 +40,23 @@ jobs:
           ''', encoding="utf-8")
           if not Path("PyzAutoSend/settings.gradle").is_file():
               raise SystemExit("Expected PyzAutoSend/settings.gradle was not found")
-          print("Project recovered from ZIP")
+          # Repair truncated Java fragments in the archived source.
+          service = Path("PyzAutoSend/app/src/main/java/com/pyztech/autosend/AutoService.java")
+          if not service.is_file():
+              raise SystemExit("AutoService.java was not found")
+          source = service.read_text(encoding="utf-8")
+          repairs = {
+              "                                               if (lin} else {": "                        } else {",
+              "                                               if (lin}": "                        }",
+              "                                      } finally {": "                    }\n                } finally {",
+              "                sp.edit().putInt(\"nextLine\", 1).apply();\n              \n            if (stopFlag)": "                sp.edit().putInt(\"nextLine\", 1).apply();\n            }\n\n            if (stopFlag)",
+          }
+          for old, new in repairs.items():
+              if old not in source:
+                  raise SystemExit("Expected damaged AutoService fragment not found: " + repr(old))
+              source = source.replace(old, new, 1)
+          service.write_text(source, encoding="utf-8")
+          print("Recovered ZIP and repaired AutoService.java syntax")
           PY
       - uses: actions/setup-java@v4
         with:
