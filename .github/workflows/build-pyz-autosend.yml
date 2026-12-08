@@ -83,15 +83,90 @@ jobs:
               raise SystemExit("Could not locate BufferedReader close in AutoService.java")
           source = source.replace(close_anchor, close_anchor + '\n                }', 1)
 
-          # Restore two truncated method-closing braces found by javac.
-          for signature in (
-              "    private AccessibilityNodeInfo firstEditable(",
-              "    private boolean clickNode(",
-          ):
-              pos = source.find(signature)
-              if pos < 0:
-                  raise SystemExit("Missing expected method: " + signature)
-              source = source[:pos] + "    }\n\n" + source[pos:]
+          # Replace two damaged method regions with complete source methods.
+          start = source.find("    private AccessibilityNodeInfo ensureField(")
+          end = source.find("    // ---------- Typing ----------", start)
+          if start < 0 or end < 0:
+              raise SystemExit("Could not locate ensureField method region")
+          ensure_block = '''    private AccessibilityNodeInfo ensureField(String pkg) throws InterruptedException {
+                  long end = System.currentTimeMillis() + 600000;
+                  while (!stopFlag && System.currentTimeMillis() < end) {
+                      AccessibilityNodeInfo root = getRootInActiveWindow();
+                      if (root != null && root.getPackageName() != null && pkg.contentEquals(root.getPackageName())) {
+                          AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+                          if (f != null && f.isEditable()) return f;
+                          AccessibilityNodeInfo e = firstEditable(root);
+                          if (e != null) {
+                              e.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+                              e.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                              Thread.sleep(400);
+                              root = getRootInActiveWindow();
+                              if (root != null) {
+                                  f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+                                  if (f != null && f.isEditable()) return f;
+                              }
+                          }
+                      }
+                      status = "Đang chờ quay lại app chat…";
+                      Thread.sleep(3000);
+                  }
+                  if (stopFlag) throw new InterruptedException();
+                  return null;
+              }
+
+              private AccessibilityNodeInfo firstEditable(AccessibilityNodeInfo n) {
+                  if (n == null) return null;
+                  if (n.isEditable() && n.isVisibleToUser()) return n;
+                  for (int i = 0; i < n.getChildCount(); i++) {
+                      AccessibilityNodeInfo r = firstEditable(n.getChild(i));
+                      if (r != null) return r;
+                  }
+                  return null;
+              }
+
+          '''
+          source = source[:start] + ensure_block + source[end:]
+
+          start = source.find("    private String sendAndConfirm(")
+          end = source.find("    private AccessibilityNodeInfo findSendByLabel(", start)
+          if start < 0 or end < 0:
+              raise SystemExit("Could not locate sendAndConfirm method region")
+          send_block = '''    private String sendAndConfirm(AccessibilityNodeInfo field, String line, int waitMs) throws InterruptedException {
+                  Thread.sleep(300);
+                  for (int method = 0; method < 3; method++) {
+                      if (stopFlag) throw new InterruptedException();
+                      boolean did = false;
+                      AccessibilityNodeInfo root = getRootInActiveWindow();
+                      if (method == 0 && root != null) {
+                          did = clickNode(findSendByLabel(root));
+                      } else if (method == 1 && root != null) {
+                          did = clickNode(findSendByPosition(root, field));
+                      } else if (method == 2 && Build.VERSION.SDK_INT >= 30) {
+                          did = field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+                      }
+                      if (!did) continue;
+
+                      long t0 = System.currentTimeMillis();
+                      while (System.currentTimeMillis() - t0 < 3500) {
+                          Thread.sleep(250);
+                          field.refresh();
+                          CharSequence t = field.getText();
+                          if (t == null || !norm(t.toString()).equals(norm(line))) {
+                              Thread.sleep(waitMs);
+                              return null;
+                          }
+                      }
+                      return "Đã bấm gửi nhưng ô nhập chưa đổi, không chắc đã gửi nên dừng để tránh gửi trùng";
+                  }
+                  return "Không tìm thấy nút gửi";
+              }
+
+              private boolean clickNode(AccessibilityNodeInfo n) {
+                  return n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+              }
+
+          '''
+          source = source[:start] + send_block + source[end:]
 
           service.write_text(source, encoding="utf-8")
           print("Recovered ZIP and repaired AutoService.java syntax")
