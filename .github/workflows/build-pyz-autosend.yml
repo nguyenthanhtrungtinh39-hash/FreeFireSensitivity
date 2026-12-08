@@ -20,12 +20,24 @@ jobs:
               raise SystemExit("PyzAutoSend-project.zip is missing from the repository root")
           with zipfile.ZipFile(archive) as z:
               bad = z.testzip()
-              if bad:
+              skip = "PyzAutoSend/app/src/main/res/values/strings.xml"
+              if bad and bad != skip:
                   raise SystemExit(f"Corrupt ZIP entry: {bad}")
-              z.extractall(".")
+              for item in z.infolist():
+                  if item.filename == skip:
+                      continue
+                  z.extract(item, ".")
+          strings = Path("PyzAutoSend/app/src/main/res/values/strings.xml")
+          strings.parent.mkdir(parents=True, exist_ok=True)
+          strings.write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Pyz AutoSend</string>
+              <string name="a11y_desc">Dùng để tự gõ từng dòng trong file TXT vào ô nhập tin nhắn của app bạn chọn và bấm gửi. Chỉ chạy khi bạn bấm BẮT ĐẦU, dừng bất cứ lúc nào bằng nút DỪNG hoặc nút trong thông báo.</string>
+          </resources>
+          ''', encoding="utf-8")
           if not Path("PyzAutoSend/settings.gradle").is_file():
               raise SystemExit("Expected PyzAutoSend/settings.gradle was not found after extraction")
-          print("Project extracted successfully")
+          print("Project extracted; repaired strings.xml")
           PY
       - uses: actions/setup-java@v4
         with:
