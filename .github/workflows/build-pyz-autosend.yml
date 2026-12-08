@@ -91,9 +91,7 @@ jobs:
               pos = source.find(signature)
               if pos < 0:
                   raise SystemExit("Missing expected method: " + signature)
-              before = source[:pos].rstrip()
-              if not before.endswith("}"):
-                  source = source[:pos] + "    }\n\n" + source[pos:]
+              source = source[:pos] + "    }\n\n" + source[pos:]
 
           service.write_text(source, encoding="utf-8")
           print("Recovered ZIP and repaired AutoService.java syntax")
