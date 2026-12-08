@@ -20,14 +20,14 @@ jobs:
               raise SystemExit("PyzAutoSend-project.zip is missing from the repository root")
           with zipfile.ZipFile(archive) as z:
               bad = z.testzip()
-              skip = "PyzAutoSend/app/src/main/res/values/strings.xml"
+              skip = "PyzAutoSend/app/src/main/res_values/strings.xml"
               if bad and bad != skip:
                   raise SystemExit(f"Corrupt ZIP entry: {bad}")
               for item in z.infolist():
                   if item.filename == skip:
                       continue
                   z.extract(item, ".")
-          strings = Path("PyzAutoSend/app/src/main/res/values/strings.xml")
+          strings = Path("PyzAutoSend/app/src/main/res_values/strings.xml")
           strings.parent.mkdir(parents=True, exist_ok=True)
           strings.write_text('''<?xml version="1.0" encoding="utf-8"?>
           <resources>
