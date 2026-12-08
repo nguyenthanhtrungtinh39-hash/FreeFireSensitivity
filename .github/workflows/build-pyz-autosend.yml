@@ -46,8 +46,6 @@ jobs:
               raise SystemExit("AutoService.java was not found")
           source = service.read_text(encoding="utf-8")
           repairs = {
-              "                                               if (lin} else {": "                        } else {",
-              "                                               if (lin}": "                        }",
               "                                      } finally {": "                    }\n                } finally {",
               "                sp.edit().putInt(\"nextLine\", 1).apply();\n              \n            if (stopFlag)": "                sp.edit().putInt(\"nextLine\", 1).apply();\n            }\n\n            if (stopFlag)",
           }
@@ -55,6 +53,29 @@ jobs:
               if old not in source:
                   raise SystemExit("Expected damaged AutoService fragment not found: " + repr(old))
               source = source.replace(old, new, 1)
+
+          # Rebuild the complete auto-send/manual-send conditional instead of
+          # trying to patch the truncated fragments individually.
+          start = source.find("if (autoSend) {")
+          end = source.find("nextLine = lineNo + 1;", start)
+          if start < 0 or end < 0:
+              raise SystemExit("Could not locate autoSend conditional in AutoService.java")
+          block = '''if (autoSend) {
+                              String e2 = sendAndConfirm(field, line, waitMs);
+                              if (e2 != null) {
+                                  finish(e2 + " (dòng " + lineNo + ")");
+                                  return;
+                              }
+                          } else {
+                              status = "Chờ bạn bấm gửi dòng " + lineNo + "…";
+                              if (!waitUserSent(field, line, 600000)) {
+                                  finish("Quá 10 phút chưa thấy bạn gửi dòng " + lineNo);
+                                  return;
+                              }
+                          }
+
+                          '''
+          source = source[:start] + block + source[end:]
           service.write_text(source, encoding="utf-8")
           print("Recovered ZIP and repaired AutoService.java syntax")
           PY
