@@ -81,7 +81,7 @@ jobs:
           close_anchor = '                    try { r.close(); } catch (Exception ignore) { }'
           if close_anchor not in source:
               raise SystemExit("Could not locate BufferedReader close in AutoService.java")
-          source = source.replace(close_anchor, close_anchor + '\\n                }', 1)
+          source = source.replace(close_anchor, close_anchor + '\n                }', 1)
 
           service.write_text(source, encoding="utf-8")
           print("Recovered ZIP and repaired AutoService.java syntax")
