@@ -11,7 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Extract PyzAutoSend project
-        run: unzip -o PyzAutoSend-project.zip
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          archive = Path("PyzAutoSend-project.zip")
+          if not archive.is_file():
+              raise SystemExit("PyzAutoSend-project.zip is missing from the repository root")
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP entry: {bad}")
+              z.extractall(".")
+          if not Path("PyzAutoSend/settings.gradle").is_file():
+              raise SystemExit("Expected PyzAutoSend/settings.gradle was not found after extraction")
+          print("Project extracted successfully")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
