@@ -40,7 +40,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PYZTECH-AIM-LAB-build-log
-          path: build.log
+          path: PYZTECH-AimLab/build.log
           if-no-files-found: ignore
       - name: Upload APK
         uses: actions/upload-artifact@v4
