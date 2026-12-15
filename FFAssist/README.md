@@ -1,1 +1,0 @@
-# FF Assist\n\nAndroid Kotlin project. Build with Gradle 8.7 and Java 17.\n\nThe release APK is generated and signed by GitHub Actions.\n
