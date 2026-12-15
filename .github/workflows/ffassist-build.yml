@@ -14,7 +14,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
       - name: Install Gradle 8.7
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
@@ -24,7 +27,7 @@ jobs:
         working-directory: FFAssist
         run: |
           gradle --no-daemon assembleRelease
-          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/ffassist.jks" -storepass android -keypass android -alias ffassist -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FF Assist"
           "$BUILD_TOOLS/apksigner" sign --ks "$RUNNER_TEMP/ffassist.jks" --ks-pass pass:android --key-pass pass:android --out app/build/outputs/apk/release/ffassist-release.apk app/build/outputs/apk/release/app-release-unsigned.apk
           "$BUILD_TOOLS/apksigner" verify app/build/outputs/apk/release/ffassist-release.apk
