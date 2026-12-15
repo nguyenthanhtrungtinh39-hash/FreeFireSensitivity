@@ -1,8 +1,1 @@
-# PyzAutoSend
-
-Android app project that types lines from a user-selected TXT file into the currently focused text field. It uses Android Accessibility Service and only starts after the user explicitly presses Start. Use only with apps/accounts and recipients where you have permission; avoid unsolicited or repetitive messaging.
-
-## Build
-GitHub Actions runs on push or manual dispatch. Download the APK from the workflow artifact or Releases.
-
-Source project is in `PyzAutoSend/`.
+# FF Assist Android\n\nKotlin Android project located in `FFAssist/`. Build workflow: `.github/workflows/ffassist-build.yml`.\n\nOn each push to `main`, GitHub Actions builds and signs the release APK. Download it from the `FF-Assist-APK` workflow artifact.\n
