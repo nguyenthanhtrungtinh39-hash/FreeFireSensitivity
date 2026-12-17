@@ -148,17 +148,17 @@ class MainActivity : Activity() {
         status.text = "ĐANG KIỂM TRA HỖ TRỢ..."
         Thread {
             try {
-                val help = commandService?.execute("cmd game help 2>&1") ?: "-1\\nService unavailable"
-                val helpExit = help.substringBefore("\\n").toIntOrNull() ?: -1
-                val helpText = help.substringAfter("\\n", "")
+                val help = commandService?.execute("cmd game help 2>&1") ?: "-1\nService unavailable"
+                val helpExit = help.substringBefore("\n").toIntOrNull() ?: -1
+                val helpText = help.substringAfter("\n", "")
                 if (helpExit != 0 || !helpText.lowercase().contains("downscale")) {
                     runOnUiThread { status.text = "ANDROID KHÔNG XÁC NHẬN HỖ TRỢ DOWNSCALE" }
                     return@Thread
                 }
                 runOnUiThread { status.text = "ĐANG ÁP DỤNG GIÁ TRỊ ĐÃ YÊU CẦU..." }
-                val result = commandService?.execute(command) ?: "-1\\nService unavailable"
-                val exit = result.substringBefore("\\n").toIntOrNull() ?: -1
-                val output = result.substringAfter("\\n", "")
+                val result = commandService?.execute(command) ?: "-1\nService unavailable"
+                val exit = result.substringBefore("\n").toIntOrNull() ?: -1
+                val output = result.substringAfter("\n", "")
                 runOnUiThread {
                     if (exit == 0) {
                         enabled = true
