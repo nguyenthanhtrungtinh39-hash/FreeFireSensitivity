@@ -2,6 +2,9 @@ package com.pyz.smooth
 
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -24,6 +27,20 @@ class MainActivity : Activity() {
     private val requestCode = 7301
     private val gamePackage = "com.garena.ffvn"
     private val command = "cmd game set --downscale 2.90281773390 $gamePackage"
+    private var commandService: ICommandService? = null
+    private var serviceBinding = false
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            commandService = ICommandService.Stub.asInterface(binder)
+            serviceBinding = false
+            runOnUiThread { status.text = "SHIZUKU ĐÃ KẾT NỐI • SẴN SÀNG" }
+        }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            commandService = null
+            serviceBinding = false
+            runOnUiThread { status.text = "MẤT KẾT NỐI SHIZUKU" }
+        }
+    }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { code, grantResult ->
         if (code == requestCode) runOnUiThread {
             status.text = if (grantResult == PackageManager.PERMISSION_GRANTED) "ĐÃ CẤP QUYỀN • NHẤN BẬT LẠI" else "BẠN CHƯA CẤP QUYỀN SHIZUKU"
@@ -91,14 +108,6 @@ class MainActivity : Activity() {
             setStroke(1, Color.rgb(255, 62, 83))
         }
         setOnClickListener { action() }
-    }
-
-    private fun runShell(script: String): Pair<Int, String> {
-        val process = Shizuku.newProcess(arrayOf("sh", "-c", script), null, null)
-        val out = process.inputStream.bufferedReader().readText()
-        val err = process.errorStream.bufferedReader().readText()
-        val exit = process.waitFor()
-        return exit to (err.ifBlank { out })
     }
 
     private fun toggleOptimization() {
