@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             textSize = 11f; letterSpacing = 0.08f; setTextColor(Color.rgb(255, 105, 119))
             gravity = Gravity.CENTER; setPadding(0, 10, 0, 16)
         }
-        val toggle = makeButton("BẬT / TẮT NHẸ TÂM") { toggleOptimization() }
+        val toggle = makeButton("KÍCH HOẠT NHẸ TÂM") { toggleOptimization() }
         val launch = makeButton("MỞ FREE FIRE VN") { launchGame() }
         val note = TextView(this).apply {
             text = "CHỈ ĐIỀU CHỈNH ĐỘ PHÂN GIẢI RENDER.\nKHÔNG TĂNG AIM, KHÔNG ĐỔI ĐỘ NHẠY.\nGIÁ TRỊ DOWNSCALE CẦN ĐƯỢC ANDROID CHẤP NHẬN."
