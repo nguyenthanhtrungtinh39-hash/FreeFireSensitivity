@@ -56,7 +56,7 @@ class MainActivity : Activity() {
             text = "BLACK HOLE EDITION  •  FREE FIRE VN"; textSize = 10f
             letterSpacing = 0.14f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
         }
-        val hole = BlackHoleView()
+        val hole = BlackHoleView(this)
         val feature = TextView(this).apply {
             text = "NHẸ TÂM"; textSize = 25f; letterSpacing = 0.12f
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
@@ -160,14 +160,13 @@ class MainActivity : Activity() {
     }
 }
 
-private class BlackHoleView : View(null) {
+private class BlackHoleView(context: android.content.Context) : View(context) {
     private val stars = List(72) { Star(Random.nextFloat(), Random.nextFloat(), Random.nextFloat() * 2.2f + 0.5f) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
 
     data class Star(val x: Float, val y: Float, val radius: Float)
 
-    constructor(context: android.content.Context) : this() { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
