@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
+    buildFeatures { aidl = true }
     namespace = "com.pyz.smooth"
     compileSdk = 35
     defaultConfig {
