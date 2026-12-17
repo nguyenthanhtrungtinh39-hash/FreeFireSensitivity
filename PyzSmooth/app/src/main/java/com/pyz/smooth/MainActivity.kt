@@ -2,7 +2,9 @@ package com.pyz.smooth
 
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -13,6 +15,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import rikka.shizuku.Shizuku
+import kotlin.math.sin
+import kotlin.random.Random
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
@@ -39,7 +43,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(28, 36, 28, 28)
+            setPadding(24, 20, 24, 20)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(4, 5, 10), Color.rgb(23, 5, 12), Color.BLACK))
         }
@@ -52,10 +56,7 @@ class MainActivity : Activity() {
             text = "BLACK HOLE EDITION  •  FREE FIRE VN"; textSize = 10f
             letterSpacing = 0.14f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
         }
-        val hole = TextView(this).apply {
-            text = "✦  ·  ˚       ✧\n     ◉\n  ˚   ·     ✦"; textSize = 38f
-            gravity = Gravity.CENTER; setTextColor(Color.rgb(255, 92, 108)); setPadding(0, 34, 0, 34)
-        }
+        val hole = BlackHoleView()
         val feature = TextView(this).apply {
             text = "NHẸ TÂM"; textSize = 25f; letterSpacing = 0.12f
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
@@ -63,21 +64,23 @@ class MainActivity : Activity() {
         }
         status = TextView(this).apply {
             textSize = 11f; letterSpacing = 0.08f; setTextColor(Color.rgb(255, 105, 119))
-            gravity = Gravity.CENTER; setPadding(0, 12, 0, 20)
+            gravity = Gravity.CENTER; setPadding(0, 10, 0, 16)
         }
         val toggle = makeButton("BẬT / TẮT NHẸ TÂM") { toggleOptimization() }
         val launch = makeButton("MỞ FREE FIRE VN") { launchGame() }
         val note = TextView(this).apply {
-            text = "DOWNSCALE CHỈ TÁC ĐỘNG ĐẾN ĐỘ PHÂN GIẢI RENDER.\nKHÔNG THAY ĐỔI ĐỘ NHẠY HAY CƠ CHẾ NGẮM."
+            text = "CHỈ ĐIỀU CHỈNH ĐỘ PHÂN GIẢI RENDER.\nKHÔNG TĂNG AIM, KHÔNG ĐỔI ĐỘ NHẠY.\nGIÁ TRỊ DOWNSCALE CẦN ĐƯỢC ANDROID CHẤP NHẬN."
             textSize = 9f; gravity = Gravity.CENTER; setTextColor(Color.rgb(145, 145, 158))
-            setPadding(8, 24, 8, 0)
+            setPadding(8, 18, 8, 0)
         }
-        listOf(title, subtitle, hole, feature, status, toggle, launch, note).forEach {
-            root.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                if (it == hole) 190 else LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                if (it == toggle || it == launch) setMargins(0, 8, 0, 8)
-            })
-        }
+        root.addView(title)
+        root.addView(subtitle)
+        root.addView(hole, LinearLayout.LayoutParams(-1, 190))
+        root.addView(feature)
+        root.addView(status)
+        root.addView(toggle, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 8) })
+        root.addView(launch, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 8) })
+        root.addView(note)
         setContentView(root)
     }
 
@@ -88,6 +91,14 @@ class MainActivity : Activity() {
             setStroke(1, Color.rgb(255, 62, 83))
         }
         setOnClickListener { action() }
+    }
+
+    private fun runShell(script: String): Pair<Int, String> {
+        val process = Shizuku.newProcess(arrayOf("sh", "-c", script), null, null)
+        val out = process.inputStream.bufferedReader().readText()
+        val err = process.errorStream.bufferedReader().readText()
+        val exit = process.waitFor()
+        return exit to (err.ifBlank { out })
     }
 
     private fun toggleOptimization() {
@@ -104,20 +115,28 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Không tự đoán lệnh hoàn tác. Đặt lại trong Game Mode nếu thiết bị hỗ trợ.", Toast.LENGTH_LONG).show()
             return
         }
-        status.text = "ĐANG KIỂM TRA VÀ ÁP DỤNG..."
+        if (packageManager.getApplicationInfoOrNull(gamePackage) == null) {
+            status.text = "CHƯA CÀI FREE FIRE VN"
+            return
+        }
+        status.text = "ĐANG KIỂM TRA HỖ TRỢ..."
         Thread {
             try {
-                val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
-                val output = process.inputStream.bufferedReader().readText()
-                val error = process.errorStream.bufferedReader().readText()
-                val exit = process.waitFor()
+                val (helpExit, helpText) = runShell("cmd game help 2>&1")
+                val normalized = helpText.lowercase()
+                if (helpExit != 0 || !normalized.contains("downscale")) {
+                    runOnUiThread { status.text = "ANDROID KHÔNG XÁC NHẬN HỖ TRỢ DOWNSCALE" }
+                    return@Thread
+                }
+                runOnUiThread { status.text = "ĐANG ÁP DỤNG GIÁ TRỊ ĐÃ YÊU CẦU..." }
+                val (exit, output) = runShell(command)
                 runOnUiThread {
                     if (exit == 0) {
                         enabled = true
                         status.text = "ĐÃ GỬI LỆNH • EXIT 0 (CHƯA XÁC MINH HIỆU LỰC)"
                     } else {
                         status.text = "LỆNH THẤT BẠI • EXIT $exit"
-                        Toast.makeText(this, (error.ifBlank { output }).take(180), Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, output.take(180).ifBlank { "Android từ chối lệnh." }, Toast.LENGTH_LONG).show()
                     }
                 }
             } catch (e: Exception) {
@@ -125,6 +144,9 @@ class MainActivity : Activity() {
             }
         }.start()
     }
+
+    private fun android.content.pm.PackageManager.getApplicationInfoOrNull(pkg: String) =
+        try { getApplicationInfo(pkg, 0) } catch (_: PackageManager.NameNotFoundException) { null }
 
     private fun launchGame() {
         val intent = packageManager.getLaunchIntentForPackage(gamePackage)
@@ -135,5 +157,44 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionListener)
         super.onDestroy()
+    }
+}
+
+private class BlackHoleView : View(null) {
+    private val stars = List(72) { Star(Random.nextFloat(), Random.nextFloat(), Random.nextFloat() * 2.2f + 0.5f) }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var phase = 0f
+
+    data class Star(val x: Float, val y: Float, val radius: Float)
+
+    constructor(context: android.content.Context) : this() { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        stars.forEachIndexed { i, star ->
+            paint.color = Color.argb((100 + 100 * (0.5 + 0.5 * sin(phase + i)).toInt()).coerceIn(40, 200), 220, 220, 235)
+            canvas.drawCircle(star.x * w, star.y * h, star.radius, paint)
+        }
+        val cx = w / 2f
+        val cy = h / 2f
+        val pulse = 1f + 0.035f * sin(phase * 1.4f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 5f
+        paint.color = Color.argb(100, 255, 45, 65)
+        canvas.drawCircle(cx, cy, 57f * pulse, paint)
+        paint.strokeWidth = 13f
+        paint.color = Color.rgb(155, 24, 48)
+        canvas.drawOval(cx - 62f, cy - 23f, cx + 62f, cy + 23f, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.BLACK
+        canvas.drawCircle(cx, cy, 31f, paint)
+        paint.color = Color.argb(110, 255, 80, 95)
+        canvas.drawCircle(cx, cy, 37f + 3f * sin(phase), paint)
+        paint.color = Color.BLACK
+        canvas.drawCircle(cx, cy, 29f, paint)
+        phase += 0.07f
+        postInvalidateDelayed(40)
     }
 }
