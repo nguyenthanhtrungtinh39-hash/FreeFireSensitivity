@@ -20,12 +20,18 @@ class MainActivity : Activity() {
     private val requestCode = 7301
     private val gamePackage = "com.garena.ffvn"
     private val command = "cmd game set --downscale 2.90281773390 $gamePackage"
+    private val permissionListener = Shizuku.OnRequestPermissionResultListener { code, grantResult ->
+        if (code == requestCode) runOnUiThread {
+            status.text = if (grantResult == PackageManager.PERMISSION_GRANTED) "ĐÃ CẤP QUYỀN • NHẤN BẬT LẠI" else "BẠN CHƯA CẤP QUYỀN SHIZUKU"
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(5, 5, 9)
         window.navigationBarColor = Color.rgb(5, 5, 9)
         buildUi()
+        Shizuku.addRequestPermissionResultListener(permissionListener)
         status.text = "ĐANG CHỜ SHIZUKU"
     }
 
@@ -126,10 +132,8 @@ class MainActivity : Activity() {
         else startActivity(intent)
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == this.requestCode && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            status.text = "ĐÃ CẤP QUYỀN • NHẤN BẬT LẠI"
-        } else if (requestCode == this.requestCode) status.text = "BẠN CHƯA CẤP QUYỀN SHIZUKU"
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(permissionListener)
+        super.onDestroy()
     }
 }
