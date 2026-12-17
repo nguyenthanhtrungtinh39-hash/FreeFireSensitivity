@@ -5,9 +5,6 @@ import android.content.pm.PackageManager
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.os.IBinder
-import android.content.ComponentName
-import android.content.ServiceConnection
-import android.os.IBinder
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -30,20 +27,6 @@ class MainActivity : Activity() {
     private val requestCode = 7301
     private val gamePackage = "com.garena.ffvn"
     private val command = "cmd game set --downscale 2.90281773390 $gamePackage"
-    private var commandService: ICommandService? = null
-    private var serviceBinding = false
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            commandService = ICommandService.Stub.asInterface(binder)
-            serviceBinding = false
-            runOnUiThread { status.text = "SHIZUKU ĐÃ KẾT NỐI • SẴN SÀNG" }
-        }
-        override fun onServiceDisconnected(name: ComponentName?) {
-            commandService = null
-            serviceBinding = false
-            runOnUiThread { status.text = "MẤT KẾT NỐI SHIZUKU" }
-        }
-    }
     private var commandService: ICommandService? = null
     private var serviceBinding = false
     private val serviceArgs by lazy {
