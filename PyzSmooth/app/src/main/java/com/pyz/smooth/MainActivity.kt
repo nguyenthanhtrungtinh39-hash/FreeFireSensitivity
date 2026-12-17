@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.os.IBinder
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -34,6 +37,24 @@ class MainActivity : Activity() {
             commandService = ICommandService.Stub.asInterface(binder)
             serviceBinding = false
             runOnUiThread { status.text = "SHIZUKU ĐÃ KẾT NỐI • SẴN SÀNG" }
+        }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            commandService = null
+            serviceBinding = false
+            runOnUiThread { status.text = "MẤT KẾT NỐI SHIZUKU" }
+        }
+    }
+    private var commandService: ICommandService? = null
+    private var serviceBinding = false
+    private val serviceArgs by lazy {
+        Shizuku.UserServiceArgs(ComponentName(packageName, CommandService::class.java.name))
+            .daemon(false).processNameSuffix("pyzsmooth").debuggable(false).version(1)
+    }
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            commandService = ICommandService.Stub.asInterface(binder)
+            serviceBinding = false
+            runOnUiThread { status.text = "SHIZUKU ĐÃ KẾT NỐI • NHẤN BẬT LẠI" }
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             commandService = null
@@ -128,17 +149,33 @@ class MainActivity : Activity() {
             status.text = "CHƯA CÀI FREE FIRE VN"
             return
         }
+        if (commandService == null) {
+            if (!serviceBinding) {
+                try {
+                    serviceBinding = true
+                    Shizuku.bindUserService(serviceArgs, serviceConnection)
+                    status.text = "ĐANG KẾT NỐI DỊCH VỤ SHIZUKU..."
+                } catch (e: Exception) {
+                    serviceBinding = false
+                    status.text = "KHÔNG THỂ KẾT NỐI DỊCH VỤ SHIZUKU"
+                }
+            } else status.text = "ĐANG KẾT NỐI DỊCH VỤ..."
+            return
+        }
         status.text = "ĐANG KIỂM TRA HỖ TRỢ..."
         Thread {
             try {
-                val (helpExit, helpText) = runShell("cmd game help 2>&1")
-                val normalized = helpText.lowercase()
-                if (helpExit != 0 || !normalized.contains("downscale")) {
+                val help = commandService?.execute("cmd game help 2>&1") ?: "-1\\nService unavailable"
+                val helpExit = help.substringBefore("\\n").toIntOrNull() ?: -1
+                val helpText = help.substringAfter("\\n", "")
+                if (helpExit != 0 || !helpText.lowercase().contains("downscale")) {
                     runOnUiThread { status.text = "ANDROID KHÔNG XÁC NHẬN HỖ TRỢ DOWNSCALE" }
                     return@Thread
                 }
                 runOnUiThread { status.text = "ĐANG ÁP DỤNG GIÁ TRỊ ĐÃ YÊU CẦU..." }
-                val (exit, output) = runShell(command)
+                val result = commandService?.execute(command) ?: "-1\\nService unavailable"
+                val exit = result.substringBefore("\\n").toIntOrNull() ?: -1
+                val output = result.substringAfter("\\n", "")
                 runOnUiThread {
                     if (exit == 0) {
                         enabled = true
@@ -165,6 +202,9 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionListener)
+        if (serviceBinding || commandService != null) {
+            try { Shizuku.unbindUserService(serviceArgs, serviceConnection, true) } catch (_: Exception) {}
+        }
         super.onDestroy()
     }
 }
