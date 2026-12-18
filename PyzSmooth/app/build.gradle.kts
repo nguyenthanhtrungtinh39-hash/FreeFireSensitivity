@@ -5,13 +5,13 @@ plugins {
 android {
     buildFeatures { aidl = true }
     namespace = "com.pyz.smooth"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.pyz.smooth"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
