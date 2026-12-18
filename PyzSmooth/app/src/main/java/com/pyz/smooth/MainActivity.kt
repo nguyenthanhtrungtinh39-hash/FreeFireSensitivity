@@ -141,7 +141,7 @@ class MainActivity : Activity() {
         val orb = TextView(this).apply {
             text = "✦"; textSize = 24f; gravity = Gravity.CENTER
             setTextColor(0xFFFF8CCB.toInt())
-            background = roundBg(0x333F1F48, 0x887D426F, 16f)
+            background = roundBg(0x333F1F48, 0x887D426F.toInt(), 16f)
         }
         featureTop.addView(orb, LinearLayout.LayoutParams(dp(48), dp(48)))
         val featureNames = LinearLayout(this).apply {
