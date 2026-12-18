@@ -1,20 +1,24 @@
 package com.pyz.smooth
 
 import android.app.Activity
-import android.content.pm.PackageManager
 import android.content.ComponentName
 import android.content.ServiceConnection
-import android.os.IBinder
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.IBinder
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import rikka.shizuku.Shizuku
@@ -37,7 +41,7 @@ class MainActivity : Activity() {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             commandService = ICommandService.Stub.asInterface(binder)
             serviceBinding = false
-            runOnUiThread { status.text = "SHIZUKU ĐÃ KẾT NỐI • NHẤN BẬT LẠI" }
+            runOnUiThread { status.text = "SHIZUKU ĐÃ KẾT NỐI  •  SẴN SÀNG" }
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             commandService = null
@@ -47,72 +51,174 @@ class MainActivity : Activity() {
     }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { code, grantResult ->
         if (code == requestCode) runOnUiThread {
-            status.text = if (grantResult == PackageManager.PERMISSION_GRANTED) "ĐÃ CẤP QUYỀN • NHẤN BẬT LẠI" else "BẠN CHƯA CẤP QUYỀN SHIZUKU"
+            status.text = if (grantResult == PackageManager.PERMISSION_GRANTED) "ĐÃ CẤP QUYỀN  •  NHẤN KÍCH HOẠT LẠI" else "BẠN CHƯA CẤP QUYỀN SHIZUKU"
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(5, 5, 9)
-        window.navigationBarColor = Color.rgb(5, 5, 9)
+        window.statusBarColor = Color.rgb(3, 4, 9)
+        window.navigationBarColor = Color.rgb(3, 4, 9)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         buildUi()
         Shizuku.addRequestPermissionResultListener(permissionListener)
         status.text = "ĐANG CHỜ SHIZUKU"
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
+        val frame = FrameLayout(this).apply { setBackgroundColor(Color.rgb(2, 3, 8)) }
+        frame.addView(MeteorBackground(this), FrameLayout.LayoutParams(-1, -1))
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            clipToPadding = false
+            setPadding(0, dp(12), 0, dp(20))
+            background = null
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(22), dp(14), dp(22), dp(20))
+        }
+
+        val topLine = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val logo = TextView(this).apply {
+            text = "PZ"; textSize = 12f; letterSpacing = 0.12f
+            gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            background = roundBg(Color.rgb(75, 29, 68), Color.argb(180, 204, 112, 255), 18f)
+        }
+        topLine.addView(logo, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        brand.addView(label("PYZ LABS", 11f, Color.WHITE, true))
+        brand.addView(label("ANDROID PERFORMANCE", 8f, 0xFF9297AA.toInt(), false))
+        topLine.addView(brand)
+        val live = TextView(this).apply {
+            text = "●  LIVE"; textSize = 9f; letterSpacing = 0.08f
+            setTextColor(0xFF83F2C1.toInt()); gravity = Gravity.CENTER
+            background = roundBg(0x222EE6A5, 0x665BE5B0, 20f)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+        }
+        topLine.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        topLine.addView(live)
+        content.addView(topLine, LinearLayout.LayoutParams(-1, dp(44)))
+
+        val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(24, 20, 24, 20)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(4, 5, 10), Color.rgb(23, 5, 12), Color.BLACK))
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = glassBg(0x171A2134, 0x557B83A5, 28f)
         }
-        val title = TextView(this).apply {
-            text = "PYZSMOOTH"; textSize = 30f; letterSpacing = 0.18f
-            setTextColor(Color.rgb(255, 55, 73))
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER
+        hero.addView(AvatarView(this), LinearLayout.LayoutParams(dp(116), dp(116)))
+        val title = label("PYZSMOOTH", 27f, Color.WHITE, true).apply {
+            letterSpacing = 0.16f; gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(2))
         }
-        val subtitle = TextView(this).apply {
-            text = "BLACK HOLE EDITION  •  FREE FIRE VN"; textSize = 10f
-            letterSpacing = 0.14f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
+        hero.addView(title)
+        hero.addView(label("COSMIC EDITION  /  FF VIETNAM", 9f, 0xFFB6A6CE.toInt(), false).apply {
+            gravity = Gravity.CENTER; letterSpacing = 0.12f
+        })
+        hero.addView(label("Tinh chỉnh hiển thị • Giao diện thiên hà", 10f, 0xFF8D94A8.toInt(), false).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0)
+        })
+        val heroParams = LinearLayout.LayoutParams(-1, -2)
+        heroParams.topMargin = dp(22)
+        content.addView(hero, heroParams)
+
+        val featureCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = glassBg(0x1D242A3C, 0x665D6682, 24f)
         }
-        val hole = BlackHoleView(this)
-        val feature = TextView(this).apply {
-            text = "NHẸ TÂM"; textSize = 25f; letterSpacing = 0.12f
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        val featureTop = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val orb = TextView(this).apply {
+            text = "✦"; textSize = 24f; gravity = Gravity.CENTER
+            setTextColor(0xFFFF8CCB.toInt())
+            background = roundBg(0x333F1F48, 0x887D426F, 16f)
         }
-        status = TextView(this).apply {
-            textSize = 11f; letterSpacing = 0.08f; setTextColor(Color.rgb(255, 105, 119))
-            gravity = Gravity.CENTER; setPadding(0, 10, 0, 16)
+        featureTop.addView(orb, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val featureNames = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
         }
-        val toggle = makeButton("KÍCH HOẠT NHẸ TÂM") { toggleOptimization() }
-        val launch = makeButton("MỞ FREE FIRE VN") { launchGame() }
-        val note = TextView(this).apply {
-            text = "CHỈ ĐIỀU CHỈNH ĐỘ PHÂN GIẢI RENDER.\nKHÔNG TĂNG AIM, KHÔNG ĐỔI ĐỘ NHẠY.\nGIÁ TRỊ DOWNSCALE CẦN ĐƯỢC ANDROID CHẤP NHẬN."
-            textSize = 9f; gravity = Gravity.CENTER; setTextColor(Color.rgb(145, 145, 158))
-            setPadding(8, 18, 8, 0)
+        featureNames.addView(label("NHẸ TÂM", 19f, Color.WHITE, true))
+        featureNames.addView(label("DISPLAY SCALE CONTROL", 8f, 0xFF9CA4B8.toInt(), false))
+        featureTop.addView(featureNames)
+        featureCard.addView(featureTop)
+        status = label("ĐANG KHỞI TẠO SHIZUKU…", 10f, 0xFFFF9CB4.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(15), dp(8), dp(12))
         }
-        root.addView(title)
-        root.addView(subtitle)
-        root.addView(hole, LinearLayout.LayoutParams(-1, 190))
-        root.addView(feature)
-        root.addView(status)
-        root.addView(toggle, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 8) })
-        root.addView(launch, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 8) })
-        root.addView(note)
-        setContentView(root)
+        featureCard.addView(status)
+        val toggle = actionButton("KÍCH HOẠT NHẸ TÂM", true) { toggleOptimization() }
+        featureCard.addView(toggle, LinearLayout.LayoutParams(-1, dp(52)))
+        val launch = actionButton("MỞ FREE FIRE VN  ↗", false) { launchGame() }
+        val launchParams = LinearLayout.LayoutParams(-1, dp(48))
+        launchParams.topMargin = dp(10)
+        featureCard.addView(launch, launchParams)
+        val featureParams = LinearLayout.LayoutParams(-1, -2)
+        featureParams.topMargin = dp(16)
+        content.addView(featureCard, featureParams)
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(16), dp(14), dp(4))
+        }
+        footer.addView(label("BLACK SPACE  •  LIQUID GLASS  •  METEOR FLOW", 8f, 0xFF83899D.toInt(), true).apply {
+            gravity = Gravity.CENTER; letterSpacing = 0.08f
+        })
+        footer.addView(label("Chỉ thay đổi độ phân giải render nếu thiết bị hỗ trợ.", 9f, 0xFF777E91.toInt(), false).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(7), 0, 0)
+        })
+        content.addView(footer, LinearLayout.LayoutParams(-1, -2))
+        scroll.addView(content)
+        frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        setContentView(frame)
     }
 
-    private fun makeButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 13f; setTextColor(Color.WHITE)
-        background = GradientDrawable().apply {
-            setColor(Color.rgb(105, 13, 29)); cornerRadius = 28f
-            setStroke(1, Color.rgb(255, 62, 83))
-        }
+    private fun label(textValue: String, size: Float, color: Int, bold: Boolean) = TextView(this).apply {
+        text = textValue
+        textSize = size
+        setTextColor(color)
+        typeface = Typeface.create(if (bold) "sans-serif" else "sans-serif-light", if (bold) Typeface.BOLD else Typeface.NORMAL)
+    }
+
+    private fun actionButton(textValue: String, primary: Boolean, action: () -> Unit) = TextView(this).apply {
+        text = textValue
+        textSize = 12f
+        letterSpacing = 0.07f
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        background = if (primary) glassBg(0xCC752C68.toInt(), 0xFFDE81C4.toInt(), 18f)
+            else glassBg(0x332B3348, 0x887E8AA8.toInt(), 18f)
+        elevation = dp(3).toFloat()
         setOnClickListener { action() }
     }
+
+    private fun glassBg(fill: Int, stroke: Int, radius: Float) = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(radius.toInt()).toFloat()
+        setColor(fill)
+        setStroke(dp(1), stroke)
+    }
+
+    private fun roundBg(fill: Int, stroke: Int, radius: Float) = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(radius.toInt()).toFloat()
+        setColor(fill)
+        setStroke(dp(1), stroke)
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun toggleOptimization() {
         if (!Shizuku.pingBinder()) {
@@ -121,11 +227,13 @@ class MainActivity : Activity() {
             return
         }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            Shizuku.requestPermission(requestCode); status.text = "ĐANG CHỜ CẤP QUYỀN"; return
+            Shizuku.requestPermission(requestCode)
+            status.text = "ĐANG CHỜ CẤP QUYỀN"
+            return
         }
         if (enabled) {
             status.text = "CHƯA CÓ LỆNH KHÔI PHỤC MẶC ĐỊNH AN TOÀN"
-            Toast.makeText(this, "Không tự đoán lệnh hoàn tác. Đặt lại trong Game Mode nếu thiết bị hỗ trợ.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Không tự đoán lệnh hoàn tác.", Toast.LENGTH_LONG).show()
             return
         }
         if (packageManager.getApplicationInfoOrNull(gamePackage) == null) {
@@ -138,7 +246,7 @@ class MainActivity : Activity() {
                     serviceBinding = true
                     Shizuku.bindUserService(serviceArgs, serviceConnection)
                     status.text = "ĐANG KẾT NỐI DỊCH VỤ SHIZUKU..."
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     serviceBinding = false
                     status.text = "KHÔNG THỂ KẾT NỐI DỊCH VỤ SHIZUKU"
                 }
@@ -169,7 +277,7 @@ class MainActivity : Activity() {
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread { status.text = "LỖI: ${e.javaClass.simpleName}" }
+                runOnUiThread { status.text = "LỖI: \${e.javaClass.simpleName}" }
             }
         }.start()
     }
@@ -192,40 +300,83 @@ class MainActivity : Activity() {
     }
 }
 
-private class BlackHoleView(context: android.content.Context) : View(context) {
-    private val stars = List(72) { Star(Random.nextFloat(), Random.nextFloat(), Random.nextFloat() * 2.2f + 0.5f) }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+private class AvatarView(context: android.content.Context) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = minOf(width, height) * 0.43f
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(cx, cy, r, intArrayOf(0xFF6C3E91.toInt(), 0xFF211B3D.toInt(), 0xFF070A16.toInt()), null, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.4f
+        p.color = 0xFFED9DE5.toInt()
+        canvas.drawCircle(cx, cy, r * (0.88f + 0.025f * sin(phase)), p)
+        p.strokeWidth = 1.5f
+        p.color = 0x8878DFFF.toInt()
+        canvas.save()
+        canvas.rotate(-24f + 8f * sin(phase), cx, cy)
+        canvas.drawOval(cx - r * 1.12f, cy - r * 0.34f, cx + r * 1.12f, cy + r * 0.34f, p)
+        canvas.restore()
+        p.style = Paint.Style.FILL
+        p.color = Color.WHITE
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        p.textSize = r * 0.95f
+        canvas.drawText("P", cx, cy + r * 0.34f, p)
+        p.color = 0xFFFFA8E8.toInt()
+        canvas.drawCircle(cx + r * 0.75f, cy - r * 0.45f, 4f, p)
+        phase += 0.035f
+        postInvalidateDelayed(32)
+    }
+}
 
-    data class Star(val x: Float, val y: Float, val radius: Float)
-
+private class MeteorBackground(context: android.content.Context) : View(context) {
+    private data class Meteor(var x: Float, var y: Float, var speed: Float, var length: Float, var width: Float, var alpha: Int)
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val random = Random(2026)
+    private val meteors = List(34) {
+        Meteor(random.nextFloat(), random.nextFloat(), 0.003f + random.nextFloat() * 0.009f,
+            0.045f + random.nextFloat() * 0.12f, 0.7f + random.nextFloat() * 1.8f,
+            70 + random.nextInt(150))
+    }
+    private var tick = 0f
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
-        stars.forEachIndexed { i, star ->
-            paint.color = Color.argb((100 + 100 * (0.5 + 0.5 * sin(phase + i)).toInt()).coerceIn(40, 200), 220, 220, 235)
-            canvas.drawCircle(star.x * w, star.y * h, star.radius, paint)
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(w * 0.52f, h * 0.48f, h * 0.8f,
+            intArrayOf(0xFF111426.toInt(), 0xFF070A13.toInt(), Color.BLACK), null, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w, h, p)
+        p.shader = null
+        meteors.forEachIndexed { i, m ->
+            val sway = sin(tick * 0.7f + i) * 0.012f
+            val x = (m.x + sway) * w
+            val y = m.y * h
+            val tailY = (m.y - m.length) * h
+            p.strokeWidth = m.width
+            p.strokeCap = Paint.Cap.ROUND
+            p.shader = android.graphics.LinearGradient(x, tailY, x, y,
+                intArrayOf(Color.TRANSPARENT, Color.argb(m.alpha, 125, 178, 255), Color.argb((m.alpha * 0.75f).toInt(), 240, 220, 255)),
+                floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawLine(x, tailY, x, y, p)
+            p.shader = null
+            p.color = Color.argb(m.alpha, 230, 240, 255)
+            canvas.drawCircle(x, y, m.width * 1.5f, p)
+            m.y += m.speed
+            if (m.y > 1.12f) {
+                m.y = -m.length
+                m.x = random.nextFloat()
+                m.speed = 0.003f + random.nextFloat() * 0.009f
+            }
         }
-        val cx = w / 2f
-        val cy = h / 2f
-        val pulse = 1f + 0.035f * sin(phase * 1.4f)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 5f
-        paint.color = Color.argb(100, 255, 45, 65)
-        canvas.drawCircle(cx, cy, 57f * pulse, paint)
-        paint.strokeWidth = 13f
-        paint.color = Color.rgb(155, 24, 48)
-        canvas.drawOval(cx - 62f, cy - 23f, cx + 62f, cy + 23f, paint)
-        paint.style = Paint.Style.FILL
-        paint.color = Color.BLACK
-        canvas.drawCircle(cx, cy, 31f, paint)
-        paint.color = Color.argb(110, 255, 80, 95)
-        canvas.drawCircle(cx, cy, 37f + 3f * sin(phase), paint)
-        paint.color = Color.BLACK
-        canvas.drawCircle(cx, cy, 29f, paint)
-        phase += 0.07f
-        postInvalidateDelayed(40)
+        tick += 0.025f
+        postInvalidateDelayed(24)
     }
 }
