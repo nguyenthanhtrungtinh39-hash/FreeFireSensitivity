@@ -1,4 +1,4 @@
-name: PyzSmooth Android Build
+name: PyzSmooth Android Release Preparation
 
 on:
   push:
@@ -26,11 +26,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+      - name: Run unit tests
+        run: gradle testDebugUnitTest
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Upload APK
+      - name: Build Play Store AAB draft
+        run: gradle bundleRelease
+      - name: Upload build outputs
         uses: actions/upload-artifact@v4
         with:
-          name: PyzSmooth-debug-apk
-          path: PyzSmooth/app/build/outputs/apk/debug/app-debug.apk
+          name: PyzSmooth-release-preparation
+          path: |
+            PyzSmooth/app/build/outputs/apk/debug/app-debug.apk
+            PyzSmooth/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
