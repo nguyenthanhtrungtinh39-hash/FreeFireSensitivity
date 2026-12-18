@@ -3,7 +3,7 @@
         <package android:name="com.garena.ffvn" />
     </queries>
     <application android:theme="@android:style/Theme.Material.NoActionBar"
-        android:label="PyzSmooth" android:allowBackup="false" android:supportsRtl="true">
+        android:label="PyzSmooth" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
