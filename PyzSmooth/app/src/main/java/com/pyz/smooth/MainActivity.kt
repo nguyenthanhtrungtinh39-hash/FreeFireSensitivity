@@ -30,7 +30,7 @@ class MainActivity : Activity() {
     private var enabled = false
     private val requestCode = 7301
     private val gamePackage = "com.garena.ffvn"
-    private val command = "cmd game set --downscale 2.90281773390 $gamePackage"
+    private val command = "cmd game set --downscale 0.9 $gamePackage"
     private var commandService: ICommandService? = null
     private var serviceBinding = false
     private val serviceArgs by lazy {
