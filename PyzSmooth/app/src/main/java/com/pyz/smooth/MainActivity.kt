@@ -533,41 +533,76 @@ private class MeteorBackground(context: android.content.Context) : View(context)
 private class SharinganReticleView(context: android.content.Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var angle = 0f
+    private var speed = 0.55f
+    private var direction = 1
+    private var opacity = 1f
+    private var style = 0
+
+    fun setSpeed(value: Float) { speed = value.coerceIn(0f, 1f); invalidate() }
+    fun setDirection(value: Int) { direction = if (value >= 0) 1 else -1; invalidate() }
+    fun setOpacity(value: Float) { opacity = value.coerceIn(0.15f, 1f); invalidate() }
+    fun setStyle(value: Int) { style = value.coerceIn(0, 3); invalidate() }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
         val r = minOf(width, height) * 0.39f
+        val alpha = (255 * opacity).toInt()
+        val red = Color.argb(alpha, 255, 35, 65)
+        paint.color = red
+        paint.setShadowLayer(10f * opacity, 0f, 0f, Color.argb(alpha, 255, 15, 45))
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2.2f
-        paint.color = 0xFFFF263F.toInt()
-        paint.setShadowLayer(13f, 0f, 0f, 0xFFFF1735.toInt())
+        paint.strokeWidth = maxOf(1f, r * 0.025f)
         canvas.drawCircle(cx, cy, r, paint)
         canvas.drawCircle(cx, cy, r * 0.72f, paint)
         canvas.save()
         canvas.rotate(angle, cx, cy)
-        for (i in 0 until 3) {
+        val blades = if (style == 1) 6 else 3
+        for (i in 0 until blades) {
             canvas.save()
-            canvas.rotate(i * 120f, cx, cy)
-            val blade = Path().apply {
-                moveTo(cx, cy - r * 0.12f)
-                cubicTo(cx + r * 0.10f, cy - r * 0.36f, cx + r * 0.42f, cy - r * 0.52f, cx + r * 0.18f, cy - r * 0.73f)
-                cubicTo(cx + r * 0.05f, cy - r * 0.83f, cx - r * 0.08f, cy - r * 0.69f, cx - r * 0.04f, cy - r * 0.53f)
-                close()
+            canvas.rotate(i * (360f / blades), cx, cy)
+            val blade = Path()
+            when (style) {
+                0, 1 -> {
+                    blade.moveTo(cx, cy - r * 0.12f)
+                    blade.cubicTo(cx + r * 0.10f, cy - r * 0.36f, cx + r * 0.42f, cy - r * 0.52f, cx + r * 0.18f, cy - r * 0.73f)
+                    blade.cubicTo(cx + r * 0.05f, cy - r * 0.83f, cx - r * 0.08f, cy - r * 0.69f, cx - r * 0.04f, cy - r * 0.53f)
+                    blade.close()
+                }
+                2 -> {
+                    blade.moveTo(cx, cy - r * 0.13f)
+                    blade.cubicTo(cx + r * 0.28f, cy - r * 0.35f, cx + r * 0.40f, cy - r * 0.60f, cx + r * 0.08f, cy - r * 0.78f)
+                    blade.cubicTo(cx - r * 0.02f, cy - r * 0.54f, cx - r * 0.18f, cy - r * 0.39f, cx, cy - r * 0.13f)
+                    blade.close()
+                }
+                else -> {
+                    blade.moveTo(cx - r * 0.09f, cy - r * 0.12f)
+                    blade.lineTo(cx + r * 0.09f, cy - r * 0.12f)
+                    blade.lineTo(cx + r * 0.09f, cy - r * 0.64f)
+                    blade.lineTo(cx, cy - r * 0.82f)
+                    blade.lineTo(cx - r * 0.09f, cy - r * 0.64f)
+                    blade.close()
+                }
             }
             paint.style = Paint.Style.FILL
             canvas.drawPath(blade, paint)
             canvas.restore()
         }
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.5f
+        paint.strokeWidth = maxOf(1f, r * 0.018f)
         canvas.drawCircle(cx, cy, r * 0.23f, paint)
+        // Center marker remains visible at every size and opacity setting.
+        paint.strokeWidth = maxOf(1f, r * 0.012f)
+        canvas.drawLine(cx - r * 0.18f, cy, cx - r * 0.09f, cy, paint)
+        canvas.drawLine(cx + r * 0.09f, cy, cx + r * 0.18f, cy, paint)
+        canvas.drawLine(cx, cy - r * 0.18f, cx, cy - r * 0.09f, paint)
+        canvas.drawLine(cx, cy + r * 0.09f, cx, cy + r * 0.18f, paint)
         paint.style = Paint.Style.FILL
-        canvas.drawCircle(cx, cy, r * 0.075f, paint)
+        canvas.drawCircle(cx, cy, maxOf(2f, r * 0.035f), paint)
         canvas.restore()
         paint.clearShadowLayer()
-        angle = (angle + 1.15f) % 360f
+        angle = (angle + (0.15f + speed * 1.35f) * direction) % 360f
         postInvalidateDelayed(16)
     }
 }
