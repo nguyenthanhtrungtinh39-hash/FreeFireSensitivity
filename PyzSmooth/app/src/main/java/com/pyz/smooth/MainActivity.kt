@@ -2,20 +2,25 @@ package com.pyz.smooth
 
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.IBinder
+import android.net.Uri
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -27,6 +32,7 @@ import kotlin.random.Random
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private var reticleView: SharinganReticleView? = null
     private var enabled = false
     private val requestCode = 7301
     private val gamePackage = "com.garena.ffvn"
