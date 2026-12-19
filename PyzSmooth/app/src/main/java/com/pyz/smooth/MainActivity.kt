@@ -169,6 +169,10 @@ class MainActivity : Activity() {
         val launchParams = LinearLayout.LayoutParams(-1, dp(48))
         launchParams.topMargin = dp(10)
         featureCard.addView(launch, launchParams)
+        val reticle = actionButton("BẬT / TẮT MANGEKYO OVERLAY", false) { toggleReticle() }
+        val reticleParams = LinearLayout.LayoutParams(-1, dp(48))
+        reticleParams.topMargin = dp(10)
+        featureCard.addView(reticle, reticleParams)
         val featureParams = LinearLayout.LayoutParams(-1, -2)
         featureParams.topMargin = dp(16)
         content.addView(featureCard, featureParams)
