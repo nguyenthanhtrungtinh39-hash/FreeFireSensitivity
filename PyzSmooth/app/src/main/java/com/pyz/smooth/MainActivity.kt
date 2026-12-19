@@ -277,7 +277,7 @@ class MainActivity : Activity() {
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread { status.text = "LỖI: \${e.javaClass.simpleName}" }
+                runOnUiThread { status.text = "LỖI: ${e.javaClass.simpleName}" }
             }
         }.start()
     }
