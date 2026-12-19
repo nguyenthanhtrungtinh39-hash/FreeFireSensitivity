@@ -24,6 +24,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import rikka.shizuku.Shizuku
@@ -33,6 +34,12 @@ import kotlin.random.Random
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private var reticleView: SharinganReticleView? = null
+    private var reticleParams: WindowManager.LayoutParams? = null
+    private var reticleSizeDp = 148
+    private var reticleOpacity = 100
+    private var reticleSpeed = 55
+    private var reticleDirection = 1
+    private var reticleStyle = 0
     private var enabled = false
     private val requestCode = 7301
     private val gamePackage = "com.garena.ffvn"
@@ -173,6 +180,7 @@ class MainActivity : Activity() {
         val reticleParams = LinearLayout.LayoutParams(-1, dp(48))
         reticleParams.topMargin = dp(10)
         featureCard.addView(reticle, reticleParams)
+        addReticleControls(featureCard)
         val featureParams = LinearLayout.LayoutParams(-1, -2)
         featureParams.topMargin = dp(16)
         content.addView(featureCard, featureParams)
@@ -296,6 +304,89 @@ class MainActivity : Activity() {
         try { getApplicationInfo(pkg, 0) } catch (_: PackageManager.NameNotFoundException) { null }
 
 
+
+    private fun addReticleControls(card: LinearLayout) {
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(14), dp(12), dp(8))
+            background = roundBg(0x22101727, 0x66515D78, 18f)
+        }
+        section.addView(label("TÙY CHỈNH TÂM ẢO", 13f, Color.WHITE, true))
+        section.addView(label("Điều chỉnh trực tiếp • áp dụng ngay lên overlay", 9f, 0xFF9CA4B8.toInt(), false).apply {
+            setPadding(0, dp(4), 0, dp(10))
+        })
+        val names = listOf("MANGEKYO 3 CÁNH", "MANGEKYO 6 CÁNH", "TAMOE 3 NGỌN", "VÒNG SHINOBI")
+        val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val styleText = label("MẪU: " + names[reticleStyle], 10f, 0xFFFFA0B8.toInt(), true)
+        styleRow.addView(styleText, LinearLayout.LayoutParams(0, dp(42), 1f))
+        styleRow.addView(actionButton("ĐỔI MẪU  ↻", false) {
+            reticleStyle = (reticleStyle + 1) % names.size
+            reticleView?.setStyle(reticleStyle)
+            styleText.text = "MẪU: " + names[reticleStyle]
+        }, LinearLayout.LayoutParams(dp(118), dp(40)))
+        section.addView(styleRow)
+        section.addView(makeControl("KÍCH THƯỚC", "148 dp", 64, 240, reticleSizeDp) { v ->
+            reticleSizeDp = v
+            val lp = reticleParams
+            val view = reticleView
+            if (lp != null && view != null) {
+                lp.width = dp(v); lp.height = dp(v)
+                try { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(view, lp) } catch (_: Exception) {}
+            }
+        })
+        section.addView(makeControl("ĐỘ ĐẬM / ĐỘ MỜ", "100%", 15, 100, reticleOpacity) { v ->
+            reticleOpacity = v
+            reticleView?.setOpacity(v / 100f)
+        })
+        section.addView(makeControl("TỐC ĐỘ XOAY", "55%", 0, 100, reticleSpeed) { v ->
+            reticleSpeed = v
+            reticleView?.setSpeed(v / 100f)
+        })
+        val direction = actionButton("CHIỀU XOAY: THUẬN ↻", false) {
+            reticleDirection *= -1
+            reticleView?.setDirection(reticleDirection)
+            (it as TextView).text = if (reticleDirection > 0) "CHIỀU XOAY: THUẬN ↻" else "CHIỀU XOAY: NGƯỢC ↺"
+        }
+        val directionParams = LinearLayout.LayoutParams(-1, dp(42))
+        directionParams.topMargin = dp(8)
+        section.addView(direction, directionParams)
+        section.addView(label("TÂM GIỮA: CHẤM ĐỎ + TÂM NGẮM MẢNH", 9f, 0xFFFF9CA9.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(2))
+        })
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.topMargin = dp(14)
+        card.addView(section, params)
+    }
+
+    private fun makeControl(title: String, initial: String, min: Int, max: Int, start: Int, changed: (Int) -> Unit): LinearLayout {
+        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        top.addView(label(title, 9f, 0xFFD6D9E4.toInt(), true), LinearLayout.LayoutParams(0, dp(28), 1f))
+        val value = label(initial, 10f, 0xFFFFA0B8.toInt(), true)
+        top.addView(value)
+        wrap.addView(top)
+        val bar = SeekBar(this).apply {
+            this.max = max - min
+            progress = (start - min).coerceIn(0, max - min)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val v = progress + min
+                    value.text = when (title) {
+                        "KÍCH THƯỚC" -> "\$v dp"
+                        "ĐỘ ĐẬM / ĐỘ MỜ" -> "\$v%"
+                        else -> if (v == 0) "DỪNG" else "\$v%"
+                    }
+                    changed(v)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        wrap.addView(bar, LinearLayout.LayoutParams(-1, dp(34)))
+        return wrap
+    }
+
     private fun toggleReticle() {
         if (reticleView != null) {
             removeReticle()
@@ -308,9 +399,14 @@ class MainActivity : Activity() {
             return
         }
         try {
-            val overlay = SharinganReticleView(this)
+            val overlay = SharinganReticleView(this).apply {
+                setStyle(reticleStyle)
+                setOpacity(reticleOpacity / 100f)
+                setSpeed(reticleSpeed / 100f)
+                setDirection(reticleDirection)
+            }
             val params = WindowManager.LayoutParams(
-                dp(148), dp(148),
+                dp(reticleSizeDp), dp(reticleSizeDp),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -319,6 +415,7 @@ class MainActivity : Activity() {
             ).apply { gravity = Gravity.CENTER }
             (getSystemService(WINDOW_SERVICE) as WindowManager).addView(overlay, params)
             reticleView = overlay
+            reticleParams = params
             Toast.makeText(this, "Mangekyo overlay đang bật.", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             reticleView = null
@@ -331,6 +428,7 @@ class MainActivity : Activity() {
             try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {}
         }
         reticleView = null
+        reticleParams = null
     }
 
     private fun launchGame() {
