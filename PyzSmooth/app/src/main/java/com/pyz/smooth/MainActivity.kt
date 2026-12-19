@@ -342,10 +342,11 @@ class MainActivity : Activity() {
             reticleSpeed = v
             reticleView?.setSpeed(v / 100f)
         })
-        val direction = actionButton("CHIỀU XOAY: THUẬN ↻", false) {
+        lateinit var directionButton: TextView
+        directionButton = actionButton("CHIỀU XOAY: THUẬN ↻", false) {
             reticleDirection *= -1
             reticleView?.setDirection(reticleDirection)
-            (it as TextView).text = if (reticleDirection > 0) "CHIỀU XOAY: THUẬN ↻" else "CHIỀU XOAY: NGƯỢC ↺"
+            directionButton.text = if (reticleDirection > 0) "CHIỀU XOAY: THUẬN ↻" else "CHIỀU XOAY: NGƯỢC ↺"
         }
         val directionParams = LinearLayout.LayoutParams(-1, dp(42))
         directionParams.topMargin = dp(8)
