@@ -350,7 +350,7 @@ class MainActivity : Activity() {
         }
         val directionParams = LinearLayout.LayoutParams(-1, dp(42))
         directionParams.topMargin = dp(8)
-        section.addView(direction, directionParams)
+        section.addView(directionButton, directionParams)
         section.addView(label("TÂM GIỮA: CHẤM ĐỎ + TÂM NGẮM MẢNH", 9f, 0xFFFF9CA9.toInt(), true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(2))
