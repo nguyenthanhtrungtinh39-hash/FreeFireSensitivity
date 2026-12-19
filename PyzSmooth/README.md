@@ -1,11 +1,11 @@
-# PyzSmooth — Black Hole Edition
+# PyzSmooth 2.0 — Mangekyo Red Edition
 
 PyzSmooth is a small Android companion app for Free Fire VN. It is a graphics/performance utility, not a gameplay automation tool.
 
 ## Product scope
 - One primary feature: **Nhẹ Tâm** (a user-controlled graphics optimization toggle).
-- One secondary action: **Mở Free Fire VN** (`com.garena.ffvn`).
-- Visual direction: near-black space, subtle animated black hole, tiny stars, restrained red glow, premium sci-fi typography. Avoid generic dashboard/card-heavy AI styling.
+- Secondary actions: **Mở Free Fire VN** (`com.garena.ffvn`) and a decorative, non-interactive Mangekyo center overlay.
+- Visual direction: near-black space, restrained crimson glow, animated star field, liquid-glass surfaces, and premium sci-fi typography.
 - Target device context: Android 16 / Realme; no root.
 
 ## Permission and execution model
@@ -14,7 +14,7 @@ PyzSmooth is a small Android companion app for Free Fire VN. It is a graphics/pe
 - Check that `com.garena.ffvn` is installed before offering the launch action.
 - Show separate states: Shizuku unavailable, permission required, command running, applied, unsupported/failed.
 - Do not show success merely because the button was tapped. Read and display command exit status and output.
-- Keep scope narrow; do not add accessibility automation, overlays, input injection, game-memory access, ESP, or aim assistance.
+- The Mangekyo overlay is visual-only (`FLAG_NOT_TOUCHABLE`); it does not read screen content, inject input, access game memory, or automate gameplay.
 
 ## Requested command and safety check
 The requested command is:
@@ -40,7 +40,8 @@ Android game-mode downscaling is a rendering-resolution setting. It may make the
 - No API keys, no network requirement for core functionality.
 
 ## Acceptance checklist
-- [ ] App opens and renders the black-hole/star background smoothly.
+- [ ] App opens and renders the red-black star background smoothly.
+- [ ] Optional Mangekyo overlay is centered, animated, and visual-only.
 - [ ] Only one main setting is shown: Nhẹ Tâm.
 - [ ] Shizuku permission denial is handled gracefully.
 - [ ] Exact command is validated before execution.
