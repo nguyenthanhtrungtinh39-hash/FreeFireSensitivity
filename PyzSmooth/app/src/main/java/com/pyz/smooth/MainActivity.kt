@@ -285,6 +285,44 @@ class MainActivity : Activity() {
     private fun android.content.pm.PackageManager.getApplicationInfoOrNull(pkg: String) =
         try { getApplicationInfo(pkg, 0) } catch (_: PackageManager.NameNotFoundException) { null }
 
+
+    private fun toggleReticle() {
+        if (reticleView != null) {
+            removeReticle()
+            Toast.makeText(this, "Đã tắt tâm ảo.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Cấp quyền hiển thị trên ứng dụng khác để bật tâm ảo.", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            return
+        }
+        try {
+            val overlay = SharinganReticleView(this)
+            val params = WindowManager.LayoutParams(
+                dp(148), dp(148),
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply { gravity = Gravity.CENTER }
+            (getSystemService(WINDOW_SERVICE) as WindowManager).addView(overlay, params)
+            reticleView = overlay
+            Toast.makeText(this, "Mangekyo overlay đang bật.", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            reticleView = null
+            Toast.makeText(this, "Không thể bật overlay: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun removeReticle() {
+        reticleView?.let {
+            try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {}
+        }
+        reticleView = null
+    }
+
     private fun launchGame() {
         val intent = packageManager.getLaunchIntentForPackage(gamePackage)
         if (intent == null) Toast.makeText(this, "Không tìm thấy Free Fire VN.", Toast.LENGTH_LONG).show()
@@ -292,6 +330,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        removeReticle()
         Shizuku.removeRequestPermissionResultListener(permissionListener)
         if (serviceBinding || commandService != null) {
             try { Shizuku.unbindUserService(serviceArgs, serviceConnection, true) } catch (_: Exception) {}
@@ -378,5 +417,49 @@ private class MeteorBackground(context: android.content.Context) : View(context)
         }
         tick += 0.025f
         postInvalidateDelayed(24)
+    }
+}
+
+
+/** Decorative, non-interactive center reticle. It never reads or controls game input. */
+private class SharinganReticleView(context: android.content.Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var angle = 0f
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = minOf(width, height) * 0.39f
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2.2f
+        paint.color = 0xFFFF263F.toInt()
+        paint.setShadowLayer(13f, 0f, 0f, 0xFFFF1735.toInt())
+        canvas.drawCircle(cx, cy, r, paint)
+        canvas.drawCircle(cx, cy, r * 0.72f, paint)
+        canvas.save()
+        canvas.rotate(angle, cx, cy)
+        for (i in 0 until 3) {
+            canvas.save()
+            canvas.rotate(i * 120f, cx, cy)
+            val blade = Path().apply {
+                moveTo(cx, cy - r * 0.12f)
+                cubicTo(cx + r * 0.10f, cy - r * 0.36f, cx + r * 0.42f, cy - r * 0.52f, cx + r * 0.18f, cy - r * 0.73f)
+                cubicTo(cx + r * 0.05f, cy - r * 0.83f, cx - r * 0.08f, cy - r * 0.69f, cx - r * 0.04f, cy - r * 0.53f)
+                close()
+            }
+            paint.style = Paint.Style.FILL
+            canvas.drawPath(blade, paint)
+            canvas.restore()
+        }
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.5f
+        canvas.drawCircle(cx, cy, r * 0.23f, paint)
+        paint.style = Paint.Style.FILL
+        canvas.drawCircle(cx, cy, r * 0.075f, paint)
+        canvas.restore()
+        paint.clearShadowLayer()
+        angle = (angle + 1.15f) % 360f
+        postInvalidateDelayed(16)
     }
 }
