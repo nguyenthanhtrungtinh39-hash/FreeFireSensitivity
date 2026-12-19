@@ -224,11 +224,21 @@ class MainActivity : Activity() {
                     }
                     val peak = call("write_peak", "120.0")
                     val min = if (peak.first) call("write_min", "120.0") else Pair(false, "")
-                    if (!peak.first || !min.first) {
+                    val verifyPeak = if (peak.first && min.first) call("read_peak") else Pair(false, "")
+                    val verifyMin = if (peak.first && min.first) call("read_min") else Pair(false, "")
+                    val valuesMatch = verifyPeak.first && verifyMin.first &&
+                        verifyPeak.second.toFloatOrNull()?.let { it >= 119f } == true &&
+                        verifyMin.second.toFloatOrNull()?.let { it >= 119f } == true
+                    if (!peak.first || !min.first || !valuesMatch) {
                         restoreSaved(prefs)
-                        runOnUiThread { status.text = "ANDROID TỪ CHỐI THIẾT LẬP 120Hz" }
+                        val detail = "Ghi peak=${peak.second}; min=${min.second}; đọc lại peak=${verifyPeak.second}; min=${verifyMin.second}"
+                        runOnUiThread { status.text = "REALME UI KHÔNG GIỮ 120Hz • $detail" }
                     } else {
-                        runOnUiThread { status.text = "ĐÃ GỬI THIẾT LẬP 120Hz • HÃY KIỂM TRA TRONG GAME" }
+                        val gameMode = call("game_performance")
+                        val modeText = if (gameMode.first) "Game Mode Performance đã gửi" else "Game Mode không hỗ trợ: ${gameMode.second}"
+                        runOnUiThread {
+                            status.text = "ĐÃ XÁC MINH peak/min = 120Hz. $modeText. LƯU Ý: FPS còn do game quyết định."
+                        }
                     }
                 } else {
                     if (!prefs.getBoolean("saved", false)) {
