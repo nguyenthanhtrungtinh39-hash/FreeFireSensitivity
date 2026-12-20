@@ -315,7 +315,7 @@ class MainActivity : Activity() {
         section.addView(label("Điều chỉnh trực tiếp • áp dụng ngay lên overlay", 9f, 0xFF9CA4B8.toInt(), false).apply {
             setPadding(0, dp(4), 0, dp(10))
         })
-        val names = listOf("MANGEKYO 3 CÁNH", "MANGEKYO 6 CÁNH", "TAMOE 3 NGỌN", "VÒNG SHINOBI")
+        val names = listOf("MANGEKYO 3 CÁNH", "MANGEKYO 6 CÁNH", "TAMOE 3 NGỌN", "VÒNG SHINOBI", "CROSSHAIR", "STAR 4 CÁNH", "STAR 8 CÁNH", "LOTUS 6 CÁNH", "ORBIT DOTS", "COMPASS", "HEXAGON", "TRIPLE RING")
         val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val styleText = label("MẪU: " + names[reticleStyle], 10f, 0xFFFFA0B8.toInt(), true)
         styleRow.addView(styleText, LinearLayout.LayoutParams(0, dp(42), 1f))
@@ -325,7 +325,7 @@ class MainActivity : Activity() {
             styleText.text = "MẪU: " + names[reticleStyle]
         }, LinearLayout.LayoutParams(dp(118), dp(40)))
         section.addView(styleRow)
-        section.addView(makeControl("KÍCH THƯỚC", "148 dp", 64, 240, reticleSizeDp) { v ->
+        section.addView(makeControl("KÍCH THƯỚC", "148 dp", 16, 240, reticleSizeDp) { v ->
             reticleSizeDp = v
             val lp = reticleParams
             val view = reticleView
@@ -542,7 +542,7 @@ private class SharinganReticleView(context: android.content.Context) : View(cont
     fun setSpeed(value: Float) { speed = value.coerceIn(0f, 1f); invalidate() }
     fun setDirection(value: Int) { direction = if (value >= 0) 1 else -1; invalidate() }
     fun setOpacity(value: Float) { opacity = value.coerceIn(0.15f, 1f); invalidate() }
-    fun setStyle(value: Int) { style = value.coerceIn(0, 3); invalidate() }
+    fun setStyle(value: Int) { style = value.coerceIn(0, 11); invalidate() }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -559,7 +559,7 @@ private class SharinganReticleView(context: android.content.Context) : View(cont
         canvas.drawCircle(cx, cy, r * 0.72f, paint)
         canvas.save()
         canvas.rotate(angle, cx, cy)
-        val blades = if (style == 1) 6 else 3
+        val blades = when (style) { 1, 7 -> 6; 5 -> 4; 6 -> 8; 9 -> 4; else -> 3 }
         for (i in 0 until blades) {
             canvas.save()
             canvas.rotate(i * (360f / blades), cx, cy)
@@ -577,12 +577,59 @@ private class SharinganReticleView(context: android.content.Context) : View(cont
                     blade.cubicTo(cx - r * 0.02f, cy - r * 0.54f, cx - r * 0.18f, cy - r * 0.39f, cx, cy - r * 0.13f)
                     blade.close()
                 }
-                else -> {
+                3 -> {
                     blade.moveTo(cx - r * 0.09f, cy - r * 0.12f)
                     blade.lineTo(cx + r * 0.09f, cy - r * 0.12f)
                     blade.lineTo(cx + r * 0.09f, cy - r * 0.64f)
                     blade.lineTo(cx, cy - r * 0.82f)
                     blade.lineTo(cx - r * 0.09f, cy - r * 0.64f)
+                    blade.close()
+                }
+                4 -> {
+                    blade.moveTo(cx - r * 0.025f, cy - r * 0.16f)
+                    blade.lineTo(cx + r * 0.025f, cy - r * 0.16f)
+                    blade.lineTo(cx + r * 0.025f, cy - r * 0.78f)
+                    blade.lineTo(cx - r * 0.025f, cy - r * 0.78f)
+                    blade.close()
+                }
+                5, 6 -> {
+                    val outer = r * 0.78f
+                    val inner = r * if (style == 5) 0.35f else 0.48f
+                    for (k in 0 until 4) {
+                        val a = Math.toRadians((k * 90.0) - 90.0)
+                        val b = Math.toRadians((k * 90.0) - 45.0)
+                        if (k == 0) blade.moveTo(cx + kotlin.math.cos(a).toFloat() * outer, cy + kotlin.math.sin(a).toFloat() * outer)
+                        blade.lineTo(cx + kotlin.math.cos(b).toFloat() * inner, cy + kotlin.math.sin(b).toFloat() * inner)
+                        blade.lineTo(cx + kotlin.math.cos(a + Math.PI / 2).toFloat() * outer, cy + kotlin.math.sin(a + Math.PI / 2).toFloat() * outer)
+                    }
+                    blade.close()
+                }
+                7 -> {
+                    blade.addCircle(cx, cy - r * 0.52f, r * 0.14f, Path.Direction.CW)
+                }
+                8 -> {
+                    blade.addCircle(cx, cy - r * 0.68f, r * 0.075f, Path.Direction.CW)
+                }
+                9 -> {
+                    blade.moveTo(cx, cy - r * 0.16f)
+                    blade.lineTo(cx + r * 0.10f, cy - r * 0.56f)
+                    blade.lineTo(cx, cy - r * 0.78f)
+                    blade.lineTo(cx - r * 0.10f, cy - r * 0.56f)
+                    blade.close()
+                }
+                10 -> {
+                    for (k in 0 until 6) {
+                        val a = Math.toRadians(k * 60.0 - 90.0)
+                        val x = cx + kotlin.math.cos(a).toFloat() * r * 0.72f
+                        val y = cy + kotlin.math.sin(a).toFloat() * r * 0.72f
+                        if (k == 0) blade.moveTo(x, y) else blade.lineTo(x, y)
+                    }
+                    blade.close()
+                }
+                else -> {
+                    blade.moveTo(cx, cy - r * 0.82f)
+                    blade.cubicTo(cx + r * 0.22f, cy - r * 0.56f, cx + r * 0.22f, cy - r * 0.34f, cx, cy - r * 0.18f)
+                    blade.cubicTo(cx - r * 0.22f, cy - r * 0.34f, cx - r * 0.22f, cy - r * 0.56f, cx, cy - r * 0.82f)
                     blade.close()
                 }
             }
