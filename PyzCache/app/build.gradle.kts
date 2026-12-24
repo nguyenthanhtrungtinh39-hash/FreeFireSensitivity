@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
+    buildFeatures { aidl = true }
     namespace = "com.pyz.cache"
     compileSdk = 36
     defaultConfig {
