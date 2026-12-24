@@ -1,0 +1,1 @@
+Current build settings use a fixed Shizuku UserService version and do not depend on generated BuildConfig constants.
