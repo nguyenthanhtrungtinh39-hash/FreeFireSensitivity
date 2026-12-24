@@ -1,0 +1,1 @@
+PyzCache runs the Android cache-trim request inside a Shizuku UserService process. The scheduled worker releases its non-daemon connection after each run.
