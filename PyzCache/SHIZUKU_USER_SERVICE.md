@@ -1,0 +1,1 @@
+The app now uses Shizuku UserService rather than the removed Shizuku.newProcess API. Build output is verified by the PyzCache Actions workflow.
