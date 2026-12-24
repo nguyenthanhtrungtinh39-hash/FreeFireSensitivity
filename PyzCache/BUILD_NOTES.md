@@ -1,0 +1,1 @@
+Build note: Shizuku API 13.1.5 requires Android API 24 or newer. PyzCache therefore uses minSdk 24. The initial CI run caught this manifest mismatch; it has been corrected.
