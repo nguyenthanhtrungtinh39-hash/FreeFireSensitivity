@@ -37,8 +37,8 @@ class CacheWorker(context: Context, params: WorkerParameters) : Worker(context, 
             ComponentName(applicationContext, CacheShellService::class.java)
         ).daemon(false)
             .processNameSuffix("pyzcache")
-            .debuggable(BuildConfig.DEBUG)
-            .version(BuildConfig.VERSION_CODE)
+            .debuggable(false)
+            .version(1)
 
         var bound = false
         return try {
